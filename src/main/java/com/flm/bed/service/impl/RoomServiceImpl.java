@@ -3,6 +3,8 @@ package com.flm.bed.service.impl;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import com.flm.bed.builder.BedBuilder;
@@ -33,7 +35,7 @@ public class RoomServiceImpl implements RoomService{
 	}
 
 	@Override
-	public RoomResponseDTO updateRoom(String roomNumber, RoomRequestDTO roomRequestDTO) {
+	public RoomResponseDTO updateRoom(long roomNumber, RoomRequestDTO roomRequestDTO) {
 		Room room = findRoomByRoomNumber(roomNumber);
 		List<BedRequestDTO> bedsReqDto = roomRequestDTO.getBeds();
 		
@@ -58,23 +60,20 @@ public class RoomServiceImpl implements RoomService{
 	}
 	
 	@Override
-	public Boolean removeRoom(String roomNumber) {
+	public Boolean removeRoom(long roomNumber) {
 		Room room = findRoomByRoomNumber(roomNumber);
 		roomRepository.delete(room);
 		return true;
 	}
 	
 	@Override
-	public List<RoomResponseDTO> getAllRooms() {
-		List<Room> allRooms = roomRepository.findAll();
-		return allRooms
-				.stream()
-				.map(RoomDTOBuilder::buildRoomResponseDTOFromRoom)
-				.toList();
+	public Page<RoomResponseDTO> getAllRooms(Pageable pageable) {
+		Page<Room> allRooms = roomRepository.findAll(pageable);
+		if(allRooms.isEmpty()) return Page.empty();
+		return allRooms.map(RoomDTOBuilder::buildRoomResponseDTOFromRoom);
 	}
 
-	private Room findRoomByRoomNumber(String roomNumber) {
-		long roomNum = Long.parseLong(roomNumber);
-		return roomRepository.findByRoomNumber(roomNum).orElseThrow(() -> new RoomNotFoundException("Room Not Found with Room Number: "+roomNumber));
+	private Room findRoomByRoomNumber(long roomNumber) {
+		return roomRepository.findById(roomNumber).orElseThrow(() -> new RoomNotFoundException("Room Not Found with Room Number: "+roomNumber));
 	}
 }

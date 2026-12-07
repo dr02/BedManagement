@@ -2,6 +2,8 @@ package com.flm.bed.service.impl;
 
 import java.util.List;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import com.flm.bed.builder.BedBuilder;
@@ -33,8 +35,7 @@ public class BedServiceImpl implements BedService {
 		
 		if(!(listOfBeds.isEmpty() || listOfBeds.size() < room.getRoomCapacity())) throw new IllegalStateException("Cannot add Bed into Room Number "+bedRequestDTO.getRoomNumber()+" as the room is full.");
 			
-		boolean bedNumberExists = listOfBeds.stream()
-				.anyMatch((bed) -> bed.getBedNumber() == bedRequestDTO.getBedNumber());
+		boolean bedNumberExists = listOfBeds.stream().anyMatch((bed) -> bed.getBedNumber() == bedRequestDTO.getBedNumber());
 		
 		if(bedNumberExists) throw new IllegalArgumentException("Bed Number "+bedRequestDTO.getBedNumber()+" already exists in room number "+bedRequestDTO.getRoomNumber());
 		
@@ -44,7 +45,7 @@ public class BedServiceImpl implements BedService {
 	}
 
 	@Override
-	public BedDetailsResponseDTO updateBedInRoom(String roomNumber, String bedNumber, BedRequestDTO bedRequestDTO) {
+	public BedDetailsResponseDTO updateBedInRoom(long roomNumber, long bedNumber, BedRequestDTO bedRequestDTO) {
 		Room room = findRoomByRoomNumber(roomNumber);
 		Bed bed = findBedByBedNumber(bedNumber, room);
 		bed.setIsOccupied(!bed.getIsOccupied());
@@ -53,7 +54,7 @@ public class BedServiceImpl implements BedService {
 	}
 	
 	@Override
-	public String removeBed(String roomNumber, String bedNumber) {
+	public String removeBed(long roomNumber, long bedNumber) {
 		Room room = findRoomByRoomNumber(roomNumber);
 		Bed bed = findBedByBedNumber(bedNumber, room);
 		bedRepository.delete(bed);
@@ -61,16 +62,13 @@ public class BedServiceImpl implements BedService {
 	}
 	
 	@Override
-	public List<BedDetailsResponseDTO> getAllBeds() {
-		List<Bed> allBedsList = bedRepository.findAll();
-		return allBedsList
-				.stream()
-				.map(BedDTOBuilder::buildBedDetailsResponseDTOFromBed)
-				.toList();
+	public Page<BedDetailsResponseDTO> getAllBeds(Pageable pageable) {
+		Page<Bed> allBeds = bedRepository.findAll(pageable);
+		return allBeds.map(BedDTOBuilder::buildBedDetailsResponseDTOFromBed);
 	}
 	
 	@Override
-	public List<BedDetailsResponseDTO> getVacantBedsByRoomNumber(String roomNumber) {
+	public List<BedDetailsResponseDTO> getVacantBedsByRoomNumber(long roomNumber) {
 		Room room = findRoomByRoomNumber(roomNumber);
 		List<Bed> listOfBeds = room.getListOfBeds();
 		List<Bed> vacantBedsList = listOfBeds
@@ -85,18 +83,24 @@ public class BedServiceImpl implements BedService {
 				.map(BedDTOBuilder::buildBedDetailsResponseDTOFromBed)
 				.toList();
 	}
-	
-	private Room findRoomByRoomNumber(String roomNumber) {
-		long id = Long.parseLong(roomNumber);
-		return findRoomByRoomNumber(id);
+
+	@Override
+	public List<BedDetailsResponseDTO> getBedsByRoomId(long roomNumber) {
+		findRoomByRoomNumber(roomNumber);
+		List<Bed> beds = bedRepository.findByRoomRoomNumber(roomNumber);
+		
+		if(beds.isEmpty()) throw new BedNotFoundException("No beds found for room number: "+roomNumber);
+		
+		return beds.stream()
+				.map(BedDTOBuilder::buildBedDetailsResponseDTOFromBed)
+				.toList();
 	}
 	
 	private Room findRoomByRoomNumber(Long roomNumber) {
-		return roomRepository.findByRoomNumber(roomNumber).orElseThrow(() -> new RoomNotFoundException("Room Number "+roomNumber+" doesn't exist."));
+		return roomRepository.findById(roomNumber).orElseThrow(() -> new RoomNotFoundException("Room Number "+roomNumber+" doesn't exist."));
 	}
 	
-	private Bed findBedByBedNumber(String bedNumber, Room room) {
-		long bedNum = Long.parseLong(bedNumber);
-		return bedRepository.findByBedNumberAndRoom(bedNum, room).orElseThrow(() -> new BedNotFoundException("Bed Not Found with BedNumber: "+bedNumber+" in Room Number: "+room.getRoomNumber()));
+	private Bed findBedByBedNumber(long bedNumber, Room room) {
+		return bedRepository.findByBedNumberAndRoom(bedNumber, room).orElseThrow(() -> new BedNotFoundException("Bed Not Found with BedNumber: "+bedNumber+" in Room Number: "+room.getRoomNumber()));
 	}
 }

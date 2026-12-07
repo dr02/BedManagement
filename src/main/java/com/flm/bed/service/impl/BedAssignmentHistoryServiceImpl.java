@@ -1,20 +1,21 @@
 package com.flm.bed.service.impl;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 import org.springframework.stereotype.Service;
 
+import com.flm.bed.builder.BedAssignmentHistoryBuilder;
 import com.flm.bed.builder.BedDTOBuilder;
 import com.flm.bed.dao.BedAssignmentHistoryRepository;
 import com.flm.bed.dao.BedRepository;
-import com.flm.bed.dao.RoomRepository;
+import com.flm.bed.dto.BedAssignmentHistoryDto;
 import com.flm.bed.dto.BedDetailsResponseDTO;
 import com.flm.bed.exception.BedNotFoundException;
 import com.flm.bed.exception.BedUnavailableException;
-import com.flm.bed.exception.RoomNotFoundException;
 import com.flm.bed.model.Bed;
 import com.flm.bed.model.BedAssignmentHistory;
-import com.flm.bed.model.Room;
 import com.flm.bed.service.BedAssignmentHistoryService;
 
 import lombok.RequiredArgsConstructor;
@@ -25,10 +26,9 @@ public class BedAssignmentHistoryServiceImpl implements BedAssignmentHistoryServ
 	
 	private final BedAssignmentHistoryRepository bedAssignmentHistoryRepository;
 	private final BedRepository bedRepository;
-	private final RoomRepository roomRepository;
 	
 	@Override
-	public BedDetailsResponseDTO assignBed(String bedNumber, String patientId) {
+	public BedDetailsResponseDTO assignBed(long bedNumber, String patientId) {
 		Bed bed = findBedByBedNumber(bedNumber);
 		if(bed.getIsOccupied()) throw new BedUnavailableException("Bed "+bedNumber+" is already occupied.");
 		
@@ -45,10 +45,14 @@ public class BedAssignmentHistoryServiceImpl implements BedAssignmentHistoryServ
 	}
 
 	@Override
-	public BedDetailsResponseDTO vacateBed(String roomNumber, String bedNumber) {
+	public BedDetailsResponseDTO vacateBed(long roomNumber, long bedNumber) {
 		Bed bed = findBedByBedNumber(bedNumber);
 		
-		BedAssignmentHistory bedAssignmentHistory = bedAssignmentHistoryRepository.findByBed(bed).orElseThrow(() -> new IllegalStateException("No active bed assignment found for bed "+bedNumber));
+		BedAssignmentHistory bedAssignmentHistory = bedAssignmentHistoryRepository.findTopByBed_BedNumberAndVacatedAtIsNullOrderByAssignedAtDesc(bed.getBedNumber());
+		
+		if (bedAssignmentHistory == null) {
+			throw new IllegalArgumentException("No active bed assignment found for bed "+bedNumber);
+		}
 		
 		bed.setIsOccupied(false);
 		bed.setPatientId(0L);
@@ -59,16 +63,16 @@ public class BedAssignmentHistoryServiceImpl implements BedAssignmentHistoryServ
 		return BedDTOBuilder.buildBedDetailsResponseDTOFromBed(updatedBed);
 	}
 	
-	private Bed findBedByBedNumber(String bedNumber) {
-		long id = Long.parseLong(bedNumber);
-		return bedRepository.findByBedNumber(id).orElseThrow(() -> new BedNotFoundException("Bed Not Found with BedNumber: "+bedNumber));
+	private Bed findBedByBedNumber(long bedNumber) {
+		return bedRepository.findByBedNumber(bedNumber).orElseThrow(() -> new BedNotFoundException("Bed Not Found with BedNumber: "+bedNumber));
 	}
 
-	private Bed findBedByBedNumberAndRoom(String bedNumber, String roomNumber) {
-		long bedNumberLong = Long.parseLong(bedNumber);
-		long roomNumberLong = Long.parseLong(roomNumber);
-		
-		Room room = roomRepository.findByRoomNumber(roomNumberLong).orElseThrow(() -> new RoomNotFoundException("Room not found with ID: "+roomNumber));
-		return bedRepository.findByBedNumberAndRoom(bedNumberLong, room).orElseThrow(() -> new BedNotFoundException("Bed Not Found with BedNumber: "+bedNumber+" in room number: "+roomNumber));
+	@Override
+	public List<BedAssignmentHistoryDto> getHistoryByBedNumber(Long bedNumber) {
+		Bed bed = findBedByBedNumber(bedNumber);
+		List<BedAssignmentHistory> bedHistory = bedAssignmentHistoryRepository.findByBed(bed).orElseGet(() -> new ArrayList<>());
+		if(bedHistory.isEmpty()) return List.of();
+		List<BedAssignmentHistoryDto> bedHistoryDTO = BedAssignmentHistoryBuilder.buildBedAssignmentHistoryDTOFromBedHistory(bedHistory);
+		return bedHistoryDTO;
 	}
 }

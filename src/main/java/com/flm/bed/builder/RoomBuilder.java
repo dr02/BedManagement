@@ -11,23 +11,26 @@ import com.flm.bed.model.Room;
 public class RoomBuilder {
 
 	public static Room buildRoomFromRoomDto(RoomRequestDTO roomRequestDTO) {
-		Room room = Room.builder()
+		return Room.builder()
 				.roomNumber(roomRequestDTO.getRoomNumber())
 				.roomCapacity(roomRequestDTO.getRoomCapacity())
 				.roomType(roomRequestDTO.getRoomType())
+				.listOfBeds(buildBedFromBedRequestDto(roomRequestDTO.getBeds()))
 				.build();
-		
-		List<BedRequestDTO> bedsRequestDto = roomRequestDTO.getBeds();
-		
-		if (bedsRequestDto != null && !(bedsRequestDto.isEmpty())) {
-			List<Bed> bedsList = new ArrayList<>();
-			for(BedRequestDTO dto: bedsRequestDto) {
-				bedsList.add(BedBuilder.buildBed(dto, room));
+	}
+	
+	private static List<Bed> buildBedFromBedRequestDto(List<BedRequestDTO> bedRequestDTOs) {
+		List<Bed> bedsList = new ArrayList<>();
+		if(bedRequestDTOs != null) {
+			for(BedRequestDTO dto: bedRequestDTOs) {
+				Bed bed = new Bed();
+				bed.setBedNumber(dto.getBedNumber());
+				bed.setIsOccupied(dto.isOccupied());
+				bedsList.add(bed);
 			}
-			room.setListOfBeds(bedsList);
 		}
 		
-		return room;
+		return bedsList;
 	}
 	
 }
