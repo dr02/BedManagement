@@ -63,14 +63,14 @@ public class BedController {
 	
 	@GetMapping("/vacant/room/{roomNumber}")
 	@Operation(summary = "Updates assigned bed as vacated")
-	public ResponseEntity<List<BedDetailsResponseDTO>> getVacantBedsByRoomNumber(@PathVariable long roomNumber) {
-		List<BedDetailsResponseDTO> vacantBedsByRoomNumber = bedService.getVacantBedsByRoomNumber(roomNumber);
+	public ResponseEntity<Page<BedDetailsResponseDTO>> getVacantBedsByRoomNumber(@PathVariable long roomNumber, @PageableDefault(size=20, sort="room.roomNumber") Pageable pageable) {
+		Page<BedDetailsResponseDTO> vacantBedsByRoomNumber = bedService.getVacantBedsByRoomNumber(roomNumber, pageable);
 		return ResponseEntity.ok(vacantBedsByRoomNumber);
 	}
 	
 	@GetMapping("/room/{roomNumber}")
 	@Operation(summary = "Returns all beds from a given room number")
-    public ResponseEntity<List<BedDetailsResponseDTO>> getAllBedsInRoom(@PathVariable long roomNumber) {
-		return ResponseEntity.ok(bedService.getBedsByRoomId(roomNumber));
+    public ResponseEntity<Page<BedDetailsResponseDTO>> getAllBedsInRoom(@PathVariable long roomNumber, @PageableDefault(size = 20, sort = "room.roomNumber") Pageable pageable) {
+		return ResponseEntity.ok(bedService.getBedsByRoomId(roomNumber, pageable));
 	}
 }

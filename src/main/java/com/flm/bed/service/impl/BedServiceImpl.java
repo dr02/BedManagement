@@ -33,11 +33,10 @@ public class BedServiceImpl implements BedService {
 		Room room = findRoomByRoomNumber(bedRequestDTO.getRoomNumber());
 		List<Bed> listOfBeds = room.getListOfBeds();
 		
-		if(!(listOfBeds.isEmpty() || listOfBeds.size() < room.getRoomCapacity())) throw new IllegalStateException("Cannot add Bed into Room Number "+bedRequestDTO.getRoomNumber()+" as the room is full.");
-			
 		boolean bedNumberExists = listOfBeds.stream().anyMatch((bed) -> bed.getBedNumber() == bedRequestDTO.getBedNumber());
-		
 		if(bedNumberExists) throw new IllegalArgumentException("Bed Number "+bedRequestDTO.getBedNumber()+" already exists in room number "+bedRequestDTO.getRoomNumber());
+		
+		if(!(listOfBeds.isEmpty() || listOfBeds.size() < room.getRoomCapacity())) throw new IllegalStateException("Cannot add Bed into Room Number "+bedRequestDTO.getRoomNumber()+" as the room is full.");
 		
 		Bed bed = BedBuilder.buildBed(bedRequestDTO, room);
 		Bed addedBed = bedRepository.save(bed);
@@ -49,6 +48,7 @@ public class BedServiceImpl implements BedService {
 		Room room = findRoomByRoomNumber(roomNumber);
 		Bed bed = findBedByBedNumber(bedNumber, room);
 		bed.setIsOccupied(!bed.getIsOccupied());
+		bed.setRoom(room);
 		Bed updatedBed = bedRepository.save(bed);
 		return BedDTOBuilder.buildBedDetailsResponseDTOFromBed(updatedBed);
 	}
@@ -68,32 +68,24 @@ public class BedServiceImpl implements BedService {
 	}
 	
 	@Override
-	public List<BedDetailsResponseDTO> getVacantBedsByRoomNumber(long roomNumber) {
+	public Page<BedDetailsResponseDTO> getVacantBedsByRoomNumber(long roomNumber, Pageable pageable) {
 		Room room = findRoomByRoomNumber(roomNumber);
-		List<Bed> listOfBeds = room.getListOfBeds();
-		List<Bed> vacantBedsList = listOfBeds
-		.stream()
-		.filter((bed) -> bed.getIsOccupied() != false)
-		.toList();
 		
-		if(vacantBedsList.isEmpty()) throw new BedUnavailableException("No vacant beds available in room number "+roomNumber);
+		Page<Bed> vacantBeds = bedRepository.findByRoom_RoomNumberAndIsOccupiedFalse(roomNumber, pageable);
 		
-		return vacantBedsList
-				.stream()
-				.map(BedDTOBuilder::buildBedDetailsResponseDTOFromBed)
-				.toList();
+		if(vacantBeds.isEmpty()) throw new BedUnavailableException("No vacant beds available in room number "+roomNumber);
+		
+		return vacantBeds.map(BedDTOBuilder::buildBedDetailsResponseDTOFromBed);
 	}
 
 	@Override
-	public List<BedDetailsResponseDTO> getBedsByRoomId(long roomNumber) {
+	public Page<BedDetailsResponseDTO> getBedsByRoomId(long roomNumber, Pageable pageable) {
 		findRoomByRoomNumber(roomNumber);
-		List<Bed> beds = bedRepository.findByRoomRoomNumber(roomNumber);
+		Page<Bed> beds = bedRepository.findByRoomRoomNumber(roomNumber, pageable);
 		
 		if(beds.isEmpty()) throw new BedNotFoundException("No beds found for room number: "+roomNumber);
 		
-		return beds.stream()
-				.map(BedDTOBuilder::buildBedDetailsResponseDTOFromBed)
-				.toList();
+		return beds.map(BedDTOBuilder::buildBedDetailsResponseDTOFromBed);
 	}
 	
 	private Room findRoomByRoomNumber(Long roomNumber) {

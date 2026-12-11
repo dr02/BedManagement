@@ -26,6 +26,7 @@ public class RoomBuilder {
 				Bed bed = new Bed();
 				bed.setBedNumber(dto.getBedNumber());
 				bed.setIsOccupied(dto.isOccupied());
+				bed.setPatientId(0L);
 				bedsList.add(bed);
 			}
 		}

@@ -1,7 +1,5 @@
 package com.flm.bed.service;
 
-import java.util.List;
-
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
@@ -13,6 +11,6 @@ public interface BedService {
 	BedDetailsResponseDTO updateBedInRoom(long roomNumber, long bedNumber, BedRequestDTO bedRequestDTO);
 	String removeBed(long roomNumber, long bedNumber);
 	Page<BedDetailsResponseDTO> getAllBeds(Pageable pageable);
-	List<BedDetailsResponseDTO> getVacantBedsByRoomNumber(long roomNumber);
-	List<BedDetailsResponseDTO> getBedsByRoomId(long roomNumber);
+	Page<BedDetailsResponseDTO> getVacantBedsByRoomNumber(long roomNumber, Pageable pageable);
+	Page<BedDetailsResponseDTO> getBedsByRoomId(long roomNumber, Pageable pageable);
 }
