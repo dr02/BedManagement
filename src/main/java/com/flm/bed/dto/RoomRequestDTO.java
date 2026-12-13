@@ -3,7 +3,7 @@ package com.flm.bed.dto;
 import java.util.List;
 
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -15,8 +15,8 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 @NoArgsConstructor
 public class RoomRequestDTO {
-	@Positive private long roomNumber;
+	@NotNull @Positive private Long roomNumber;
 	@NotBlank(message = "Room type must present") private String roomType;
-	@Positive private long roomCapacity;
-	@NotEmpty private List<BedRequestDTO> beds;
+	@Positive private Long roomCapacity;
+	private List<BedRequestDTO> beds;
 }

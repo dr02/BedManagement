@@ -12,7 +12,7 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 @NoArgsConstructor
 public class BedRequestDTO {
-	@Positive private long bedNumber;
-	@Positive private long roomNumber;
-	@NotNull private boolean isOccupied;
+	@NotNull @Positive private Long bedNumber;
+	@NotNull @Positive private Long roomNumber;
+	private boolean isOccupied;
 }

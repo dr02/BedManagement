@@ -1,17 +1,12 @@
 package com.flm.bed.service.impl;
 
-import java.util.ArrayList;
-import java.util.List;
-
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
-import com.flm.bed.builder.BedBuilder;
 import com.flm.bed.builder.RoomBuilder;
 import com.flm.bed.builder.RoomDTOBuilder;
 import com.flm.bed.dao.RoomRepository;
-import com.flm.bed.dto.BedRequestDTO;
 import com.flm.bed.dto.RoomRequestDTO;
 import com.flm.bed.dto.RoomResponseDTO;
 import com.flm.bed.exception.RoomNotFoundException;
@@ -20,24 +15,37 @@ import com.flm.bed.model.Room;
 import com.flm.bed.service.RoomService;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class RoomServiceImpl implements RoomService{
 	private final RoomRepository roomRepository;
 	
 	@Override
 	public RoomResponseDTO addRoom(RoomRequestDTO roomRequestDTO) {
+		log.debug("Adding new room {}", roomRequestDTO);
 		Room room = RoomBuilder.buildRoomFromRoomDto(roomRequestDTO);
 		
+		if(room.getListOfBeds() != null) {
+			for(Bed bed: room.getListOfBeds()) {
+				bed.setRoom(room);
+			}
+			log.debug("Added beds to the room {}", room.getRoomNumber());
+		}
+		
 		Room savedRoom = roomRepository.save(room);
+		log.info("New room added");
 		return RoomDTOBuilder.buildRoomResponseDTOFromRoom(savedRoom);
 	}
 
 	@Override
 	public RoomResponseDTO updateRoom(long roomNumber, RoomRequestDTO roomRequestDTO) {
+		log.debug("Updating existing room {}", roomNumber);
+		log.debug("Received request data for update {}", roomRequestDTO);
+		
 		Room room = findRoomByRoomNumber(roomNumber);
-		List<BedRequestDTO> bedsReqDto = roomRequestDTO.getBeds();
 		
 		long currentBedCount = room.getRoomCapacity();
 		long requestBedCount = roomRequestDTO.getRoomCapacity();
@@ -47,29 +55,30 @@ public class RoomServiceImpl implements RoomService{
 		room.setRoomCapacity(roomRequestDTO.getRoomCapacity());
 		room.setRoomType(roomRequestDTO.getRoomType());
 		
-		if (bedsReqDto != null) {
-			List<Bed> bedsList = new ArrayList<>();
-			for(BedRequestDTO dto: bedsReqDto) {
-				bedsList.add(BedBuilder.buildBed(dto, room));
-			}
-		}
-		
 		roomRepository.save(room);
-		
+		log.info("Room {} is updated successfully", roomNumber);
 		return RoomDTOBuilder.buildRoomResponseDTOFromRoom(room);
 	}
 	
 	@Override
 	public Boolean removeRoom(long roomNumber) {
+		log.debug("Deleting room {}", roomNumber);
 		Room room = findRoomByRoomNumber(roomNumber);
 		roomRepository.delete(room);
+		log.info("Room {} is deleted", roomNumber);
 		return true;
 	}
 	
 	@Override
 	public Page<RoomResponseDTO> getAllRooms(Pageable pageable) {
+		log.debug("getAllRooms method starting");
+		log.debug("Pageable {}", pageable);
 		Page<Room> allRooms = roomRepository.findAll(pageable);
-		if(allRooms.isEmpty()) return Page.empty();
+		if(allRooms.isEmpty()) {
+			log.debug("rooms data is empty");
+			return Page.empty();
+		}
+		log.debug("Rooms {}", allRooms);
 		return allRooms.map(RoomDTOBuilder::buildRoomResponseDTOFromRoom);
 	}
 
