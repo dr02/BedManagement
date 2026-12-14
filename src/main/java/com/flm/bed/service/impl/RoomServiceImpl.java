@@ -3,6 +3,7 @@ package com.flm.bed.service.impl;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.flm.bed.builder.RoomBuilder;
 import com.flm.bed.builder.RoomDTOBuilder;
@@ -41,6 +42,7 @@ public class RoomServiceImpl implements RoomService{
 	}
 
 	@Override
+	@Transactional
 	public RoomResponseDTO updateRoom(long roomNumber, RoomRequestDTO roomRequestDTO) {
 		log.debug("Updating existing room {}", roomNumber);
 		log.debug("Received request data for update {}", roomRequestDTO);
@@ -61,6 +63,7 @@ public class RoomServiceImpl implements RoomService{
 	}
 	
 	@Override
+	@Transactional
 	public Boolean removeRoom(long roomNumber) {
 		log.debug("Deleting room {}", roomNumber);
 		Room room = findRoomByRoomNumber(roomNumber);

@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.flm.bed.builder.BedAssignmentHistoryBuilder;
 import com.flm.bed.builder.BedDTOBuilder;
@@ -28,6 +29,7 @@ public class BedAssignmentHistoryServiceImpl implements BedAssignmentHistoryServ
 	private final BedRepository bedRepository;
 	
 	@Override
+	@Transactional
 	public BedDetailsResponseDTO assignBed(long bedNumber, String patientId) {
 		Bed bed = findBedByBedNumber(bedNumber);
 		if(bed.getIsOccupied()) throw new BedUnavailableException("Bed "+bedNumber+" is already occupied.");
@@ -45,6 +47,7 @@ public class BedAssignmentHistoryServiceImpl implements BedAssignmentHistoryServ
 	}
 
 	@Override
+	@Transactional
 	public BedDetailsResponseDTO vacateBed(long roomNumber, long bedNumber) {
 		Bed bed = findBedByBedNumber(bedNumber);
 		
@@ -62,10 +65,6 @@ public class BedAssignmentHistoryServiceImpl implements BedAssignmentHistoryServ
 		bedAssignmentHistoryRepository.save(bedAssignmentHistory);
 		return BedDTOBuilder.buildBedDetailsResponseDTOFromBed(updatedBed);
 	}
-	
-	private Bed findBedByBedNumber(long bedNumber) {
-		return bedRepository.findByBedNumber(bedNumber).orElseThrow(() -> new BedNotFoundException("Bed Not Found with BedNumber: "+bedNumber));
-	}
 
 	@Override
 	public List<BedAssignmentHistoryDto> getHistoryByBedNumber(Long bedNumber) {
@@ -74,5 +73,9 @@ public class BedAssignmentHistoryServiceImpl implements BedAssignmentHistoryServ
 		if(bedHistory.isEmpty()) return List.of();
 		List<BedAssignmentHistoryDto> bedHistoryDTO = BedAssignmentHistoryBuilder.buildBedAssignmentHistoryDTOFromBedHistory(bedHistory);
 		return bedHistoryDTO;
+	}
+	
+	private Bed findBedByBedNumber(long bedNumber) {
+		return bedRepository.findByBedNumber(bedNumber).orElseThrow(() -> new BedNotFoundException("Bed Not Found with BedNumber: "+bedNumber));
 	}
 }

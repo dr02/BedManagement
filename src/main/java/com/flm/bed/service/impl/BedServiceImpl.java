@@ -5,6 +5,7 @@ import java.util.List;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.flm.bed.builder.BedBuilder;
 import com.flm.bed.builder.BedDTOBuilder;
@@ -29,6 +30,7 @@ public class BedServiceImpl implements BedService {
 	private final RoomRepository roomRepository;
 
 	@Override
+	@Transactional
 	public BedDetailsResponseDTO addBedInRoom(BedRequestDTO bedRequestDTO) {
 		Room room = findRoomByRoomNumber(bedRequestDTO.getRoomNumber());
 		List<Bed> listOfBeds = room.getListOfBeds();
@@ -44,6 +46,7 @@ public class BedServiceImpl implements BedService {
 	}
 
 	@Override
+	@Transactional
 	public BedDetailsResponseDTO updateBedInRoom(long roomNumber, long bedNumber, BedRequestDTO bedRequestDTO) {
 		Room room = findRoomByRoomNumber(roomNumber);
 		Bed bed = findBedByBedNumber(bedNumber, room);
@@ -54,6 +57,7 @@ public class BedServiceImpl implements BedService {
 	}
 	
 	@Override
+	@Transactional
 	public String removeBed(long roomNumber, long bedNumber) {
 		Room room = findRoomByRoomNumber(roomNumber);
 		Bed bed = findBedByBedNumber(bedNumber, room);
@@ -68,8 +72,9 @@ public class BedServiceImpl implements BedService {
 	}
 	
 	@Override
+	@Transactional(readOnly = true)
 	public Page<BedDetailsResponseDTO> getVacantBedsByRoomNumber(long roomNumber, Pageable pageable) {
-		Room room = findRoomByRoomNumber(roomNumber);
+		findRoomByRoomNumber(roomNumber);
 		
 		Page<Bed> vacantBeds = bedRepository.findByRoom_RoomNumberAndIsOccupiedFalse(roomNumber, pageable);
 		
@@ -79,6 +84,7 @@ public class BedServiceImpl implements BedService {
 	}
 
 	@Override
+	@Transactional(readOnly = true)
 	public Page<BedDetailsResponseDTO> getBedsByRoomId(long roomNumber, Pageable pageable) {
 		findRoomByRoomNumber(roomNumber);
 		Page<Bed> beds = bedRepository.findByRoomRoomNumber(roomNumber, pageable);
